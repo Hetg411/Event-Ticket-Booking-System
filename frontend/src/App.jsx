@@ -479,6 +479,164 @@ function Events({ token }) {
   )
 }
 
+function MyBookings({ token }) {
+  const [bookings, setBookings] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+  const [cancellingId, setCancellingId] = useState('')
+
+  async function fetchBookings() {
+    setLoading(true)
+    setError('')
+
+    try {
+      const response = await fetch(`${API_URL}/api/bookings/me`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      })
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Unable to load bookings')
+      }
+
+      setBookings(data.bookings || [])
+    } catch (requestError) {
+      setError(requestError.message)
+      setBookings([])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    fetchBookings()
+  }, [token])
+
+  async function cancelBooking(booking) {
+    const eventName = booking.event ? booking.event.name : 'this booking'
+    if (!window.confirm(`Cancel ${eventName}?`)) {
+      return
+    }
+
+    setCancellingId(booking.id || booking._id)
+    setError('')
+    setMessage('')
+
+    try {
+      const response = await fetch(
+        `${API_URL}/api/bookings/${booking.id || booking._id}/cancel`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      )
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Unable to cancel booking')
+      }
+
+      setMessage(data.message || 'Booking cancelled successfully')
+      await fetchBookings()
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setCancellingId('')
+    }
+  }
+
+  return (
+    <section>
+      <h1 className="mb-4 text-2xl font-bold">My Bookings</h1>
+
+      {loading && <p className="text-slate-600">Loading bookings...</p>}
+      {error && <p className="text-red-600">{error}</p>}
+      {message && <p className="mb-4 text-green-700">{message}</p>}
+      {!loading && !error && bookings.length === 0 && (
+        <p className="text-slate-600">No bookings found.</p>
+      )}
+
+      {!loading && (
+        <div className="grid gap-4 md:grid-cols-2">
+          {bookings.map((booking) => {
+            const bookingId = booking.id || booking._id
+            const event = booking.event
+            const eventDate = event ? new Date(event.dateTime).getTime() : 0
+            const canCancel =
+              booking.status === 'confirmed' &&
+              event &&
+              eventDate > Date.now()
+
+            return (
+              <article
+                key={bookingId}
+                className="rounded-lg border bg-white p-4 shadow-sm"
+              >
+                <h2 className="text-xl font-bold">
+                  {event ? event.name : 'Event unavailable'}
+                </h2>
+                <dl className="mt-3 space-y-1 text-sm">
+                  <div>
+                    <dt className="inline font-medium">Venue: </dt>
+                    <dd className="inline">
+                      {event && event.venue ? event.venue : 'Unavailable'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="inline font-medium">Date and time: </dt>
+                    <dd className="inline">
+                      {event && event.dateTime
+                        ? new Date(event.dateTime).toLocaleString()
+                        : 'Unavailable'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="inline font-medium">Ticket quantity: </dt>
+                    <dd className="inline">{booking.ticketQuantity}</dd>
+                  </div>
+                  <div>
+                    <dt className="inline font-medium">Total price: </dt>
+                    <dd className="inline">${booking.totalPrice}</dd>
+                  </div>
+                  <div>
+                    <dt className="inline font-medium">Booking date: </dt>
+                    <dd className="inline">
+                      {booking.createdAt
+                        ? new Date(booking.createdAt).toLocaleString()
+                        : 'Unavailable'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="inline font-medium">Status: </dt>
+                    <dd className="inline">{booking.status}</dd>
+                  </div>
+                </dl>
+
+                {canCancel && (
+                  <button
+                    type="button"
+                    onClick={() => cancelBooking(booking)}
+                    disabled={cancellingId === bookingId}
+                    aria-label={`Cancel ${event.name}`}
+                    className="mt-4 rounded bg-red-600 px-4 py-2 text-white disabled:opacity-50"
+                  >
+                    {cancellingId === bookingId ? 'Cancelling...' : 'Cancel'}
+                  </button>
+                )}
+              </article>
+            )
+          })}
+        </div>
+      )}
+    </section>
+  )
+}
+
 function App() {
   const [token, setToken] = useState('')
   const [user, setUser] = useState(null)
@@ -576,9 +734,7 @@ function App() {
       <main className="mx-auto max-w-4xl p-6">
         <p className="mb-4 font-medium">Welcome, {user.name}</p>
         {page === 'events' && <Events token={token} />}
-        {page === 'bookings' && (
-          <h1 className="text-2xl font-bold">My Bookings</h1>
-        )}
+        {page === 'bookings' && <MyBookings token={token} />}
         {page === 'admin' && user.role === 'admin' && (
           <h1 className="text-2xl font-bold">Admin</h1>
         )}

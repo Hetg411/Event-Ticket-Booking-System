@@ -216,11 +216,11 @@ Create files only when needed by the approved task. Frontend phases follow below
 
 ## Phase 14 — My Bookings and cancellation
 
-- [ ] RED: test that cancellation is unavailable for cancelled bookings or started events (one parameterized behavior test).
-- [ ] Fetch the current user's bookings using `GET /api/bookings/me`; display event details, quantity, stored total price, booking date and status. Handle missing event details gracefully.
-- [ ] Show Cancel only for eligible confirmed bookings; use `POST /api/bookings/:id/cancel` and refresh bookings and availability after success.
-- [ ] Display loading, empty, success and error states.
-- [ ] GREEN: run tests and manually verify successful cancellation, restored seats and ineligible bookings.
+- [x] RED: test that cancellation is unavailable for cancelled bookings or started events (one parameterized behavior test).
+- [x] Fetch the current user's bookings using `GET /api/bookings/me`; display event details, quantity, stored total price, booking date and status. Handle missing event details gracefully.
+- [x] Show Cancel only for eligible confirmed bookings; use `POST /api/bookings/:id/cancel` and refresh bookings and availability after success.
+- [x] Display loading, empty, success and error states.
+- [x] GREEN: run tests and manually verify successful cancellation, restored seats and ineligible bookings.
 
 ## Phase 15 — Admin event and seat management
 
