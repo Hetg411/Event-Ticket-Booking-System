@@ -303,6 +303,44 @@ async function bookEvent(request, response) {
   }
 }
 
+async function addSeats(request, response) {
+  const seatsToAdd = request.body.seatsToAdd;
+
+  if (
+    typeof seatsToAdd !== 'number' ||
+    !Number.isInteger(seatsToAdd) ||
+    seatsToAdd < 1
+  ) {
+    return response.status(400).json({
+      message: 'Seats to add must be a positive whole number',
+    });
+  }
+
+  try {
+    const event = await Event.findByIdAndUpdate(
+      request.params.id,
+      {
+        $inc: { availableSeats: seatsToAdd },
+      },
+      {
+        returnDocument: 'after',
+        runValidators: true,
+      }
+    );
+
+    if (!event) {
+      return response.status(404).json({ message: 'Event not found' });
+    }
+
+    return response.status(200).json({
+      eventId: event.id,
+      seatsAvailable: event.availableSeats,
+    });
+  } catch (error) {
+    return response.status(500).json({ message: 'Unable to add seats' });
+  }
+}
+
 module.exports = {
   createEvent,
   getEvents,
@@ -310,4 +348,5 @@ module.exports = {
   updateEvent,
   deleteEvent,
   bookEvent,
+  addSeats,
 };
