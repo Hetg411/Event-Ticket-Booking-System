@@ -3,6 +3,17 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import App from './App'
 
+const socketMocks = vi.hoisted(() => ({
+  io: vi.fn(),
+  on: vi.fn(),
+  off: vi.fn(),
+  disconnect: vi.fn(),
+}))
+
+vi.mock('socket.io-client', () => ({
+  io: socketMocks.io,
+}))
+
 describe('Phase 11 authentication forms', () => {
   afterEach(() => {
     cleanup()
@@ -162,6 +173,65 @@ describe('Phase 13 ticket booking', () => {
           body: JSON.stringify({ ticketQuantity: 2 }),
         })
       )
+    })
+  })
+
+  describe('Phase 16 real-time seat availability', () => {
+    afterEach(() => {
+      cleanup()
+      vi.restoreAllMocks()
+      localStorage.clear()
+    })
+
+    test('seat update changes the displayed availability without refreshing', async () => {
+      let seatUpdateListener
+      socketMocks.on.mockImplementation((eventName, listener) => {
+        if (eventName === 'event:seats-updated') {
+          seatUpdateListener = listener
+        }
+      })
+      socketMocks.io.mockReturnValue({
+        on: socketMocks.on,
+        off: socketMocks.off,
+        disconnect: socketMocks.disconnect,
+      })
+
+      localStorage.setItem('token', 'test-token')
+      localStorage.setItem('user', JSON.stringify({
+        id: 'user-id',
+        name: 'Test User',
+        email: 'test@example.com',
+        role: 'user',
+      }))
+
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          events: [{
+            id: 'event-id',
+            eventCode: 'EVT-001',
+            name: 'Test Event',
+            venue: 'Test Venue',
+            category: 'Test',
+            dateTime: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+            ticketPrice: 500,
+            availableSeats: 10,
+          }],
+        }),
+      })
+
+      render(<App />)
+
+      expect(await screen.findByText('10')).toBeInTheDocument()
+
+      expect(socketMocks.io).toHaveBeenCalled()
+      expect(seatUpdateListener).toBeDefined()
+      seatUpdateListener({
+        eventId: 'event-id',
+        seatsAvailable: 7,
+      })
+
+      expect(await screen.findByText('Available seats: 7')).toBeInTheDocument()
     })
   })
 
