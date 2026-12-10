@@ -82,6 +82,85 @@ async function getEvents(request, response) {
   }
 }
 
+async function searchEvents(request, response) {
+  try {
+    const query = {};
+
+    if (request.query.name) {
+      query.name = { $regex: request.query.name, $options: 'i' };
+    }
+    if (request.query.venue) {
+      query.venue = { $regex: request.query.venue, $options: 'i' };
+    }
+    if (request.query.category) {
+      query.category = { $regex: request.query.category, $options: 'i' };
+    }
+
+    if (request.query.startDate || request.query.endDate) {
+      query.dateTime = {};
+
+      if (request.query.startDate) {
+        const startDate = new Date(request.query.startDate);
+        if (Number.isNaN(startDate.getTime())) {
+          return response.status(400).json({ message: 'Invalid start date' });
+        }
+        query.dateTime.$gte = startDate;
+      }
+
+      if (request.query.endDate) {
+        const endDate = new Date(request.query.endDate);
+        if (Number.isNaN(endDate.getTime())) {
+          return response.status(400).json({ message: 'Invalid end date' });
+        }
+        query.dateTime.$lte = endDate;
+      }
+    }
+
+    if (request.query.minPrice || request.query.maxPrice) {
+      query.ticketPrice = {};
+
+      if (request.query.minPrice) {
+        const minPrice = Number(request.query.minPrice);
+        if (!Number.isFinite(minPrice) || minPrice < 0) {
+          return response.status(400).json({ message: 'Invalid minimum price' });
+        }
+        query.ticketPrice.$gte = minPrice;
+      }
+
+      if (request.query.maxPrice) {
+        const maxPrice = Number(request.query.maxPrice);
+        if (!Number.isFinite(maxPrice) || maxPrice < 0) {
+          return response.status(400).json({ message: 'Invalid maximum price' });
+        }
+        query.ticketPrice.$lte = maxPrice;
+      }
+    }
+
+    if (
+      query.dateTime &&
+      query.dateTime.$gte &&
+      query.dateTime.$lte &&
+      query.dateTime.$gte > query.dateTime.$lte
+    ) {
+      return response.status(400).json({ message: 'Start date cannot be after end date' });
+    }
+
+    if (
+      query.ticketPrice &&
+      query.ticketPrice.$gte !== undefined &&
+      query.ticketPrice.$lte !== undefined &&
+      query.ticketPrice.$gte > query.ticketPrice.$lte
+    ) {
+      return response.status(400).json({ message: 'Minimum price cannot exceed maximum price' });
+    }
+
+    const events = await Event.find(query);
+    return response.status(200).json({ events });
+  } catch (error) {
+    return response.status(500).json({ message: 'Unable to search events' });
+  }
+}
+
 async function updateEvent(request, response) {
   try {
     const validationError = validateEventInput(request.body, true);
@@ -135,6 +214,7 @@ async function deleteEvent(request, response) {
 module.exports = {
   createEvent,
   getEvents,
+  searchEvents,
   updateEvent,
   deleteEvent,
 };
