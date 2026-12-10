@@ -637,6 +637,309 @@ function MyBookings({ token }) {
   )
 }
 
+function Admin({ token }) {
+  const emptyForm = {
+    eventCode: '',
+    name: '',
+    venue: '',
+    category: '',
+    dateTime: '',
+    ticketPrice: '',
+    availableSeats: '',
+  }
+  const [events, setEvents] = useState([])
+  const [form, setForm] = useState(emptyForm)
+  const [editingId, setEditingId] = useState('')
+  const [seatAmounts, setSeatAmounts] = useState({})
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+
+  async function fetchEvents() {
+    setLoading(true)
+    setError('')
+
+    try {
+      const response = await fetch(`${API_URL}/api/events`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      })
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Unable to load events')
+      }
+
+      setEvents(data.events || [])
+    } catch (requestError) {
+      setError(requestError.message)
+      setEvents([])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    fetchEvents()
+  }, [token])
+
+  function updateForm(event) {
+    setForm({
+      ...form,
+      [event.target.name]: event.target.value,
+    })
+  }
+
+  function resetForm() {
+    setForm(emptyForm)
+    setEditingId('')
+  }
+
+  async function saveEvent(event) {
+    event.preventDefault()
+    setError('')
+    setMessage('')
+
+    const body = {
+      eventCode: form.eventCode,
+      name: form.name,
+      venue: form.venue,
+      category: form.category,
+      dateTime: form.dateTime,
+      ticketPrice: Number(form.ticketPrice),
+      availableSeats: Number(form.availableSeats),
+    }
+
+    try {
+      const url = editingId
+        ? `${API_URL}/api/events/${editingId}`
+        : `${API_URL}/api/events`
+      const response = await fetch(url, {
+        method: editingId ? 'PUT' : 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(body),
+      })
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Unable to save event')
+      }
+
+      setMessage(editingId ? 'Event updated successfully.' : 'Event created successfully.')
+      resetForm()
+      await fetchEvents()
+    } catch (requestError) {
+      setError(requestError.message)
+    }
+  }
+
+  function startEditing(event) {
+    const date = new Date(event.dateTime)
+    const dateTime = new Date(
+      date.getTime() - date.getTimezoneOffset() * 60000
+    ).toISOString().slice(0, 16)
+
+    setEditingId(event.id || event._id)
+    setForm({
+      eventCode: event.eventCode,
+      name: event.name,
+      venue: event.venue,
+      category: event.category,
+      dateTime,
+      ticketPrice: String(event.ticketPrice),
+      availableSeats: String(event.availableSeats),
+    })
+  }
+
+  async function deleteEvent(event) {
+    if (!window.confirm(`Delete ${event.name}?`)) {
+      return
+    }
+
+    setError('')
+    setMessage('')
+
+    try {
+      const response = await fetch(
+        `${API_URL}/api/events/${event.id || event._id}`,
+        {
+          method: 'DELETE',
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      )
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Unable to delete event')
+      }
+
+      setMessage(data.message || 'Event deleted successfully.')
+      await fetchEvents()
+    } catch (requestError) {
+      setError(requestError.message)
+    }
+  }
+
+  async function addSeats(event) {
+    const eventId = event.id || event._id
+    const seatsToAdd = Number(seatAmounts[eventId])
+
+    if (!Number.isInteger(seatsToAdd) || seatsToAdd < 1) {
+      setError('Seats to add must be a positive whole number.')
+      return
+    }
+
+    setError('')
+    setMessage('')
+
+    try {
+      const response = await fetch(
+        `${API_URL}/api/events/${eventId}/add-seats`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ seatsToAdd }),
+        }
+      )
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Unable to add seats')
+      }
+
+      setMessage(`Seats updated. Available seats: ${data.seatsAvailable}.`)
+      setSeatAmounts({
+        ...seatAmounts,
+        [eventId]: '',
+      })
+      await fetchEvents()
+    } catch (requestError) {
+      setError(requestError.message)
+    }
+  }
+
+  return (
+    <section>
+      <h1 className="mb-4 text-2xl font-bold">Admin Event Management</h1>
+
+      {loading && <p className="text-slate-600">Loading events...</p>}
+      {error && <p className="text-red-600">{error}</p>}
+      {message && <p className="mb-4 text-green-700">{message}</p>}
+
+      <form
+        onSubmit={saveEvent}
+        className="mb-6 grid gap-3 rounded-lg border bg-white p-4 md:grid-cols-2"
+      >
+        <label className="text-sm">
+          Event code
+          <input name="eventCode" value={form.eventCode} onChange={updateForm} className="mt-1 w-full rounded border px-3 py-2" required />
+        </label>
+        <label className="text-sm">
+          Name
+          <input name="name" value={form.name} onChange={updateForm} className="mt-1 w-full rounded border px-3 py-2" required />
+        </label>
+        <label className="text-sm">
+          Venue
+          <input name="venue" value={form.venue} onChange={updateForm} className="mt-1 w-full rounded border px-3 py-2" required />
+        </label>
+        <label className="text-sm">
+          Category
+          <input name="category" value={form.category} onChange={updateForm} className="mt-1 w-full rounded border px-3 py-2" required />
+        </label>
+        <label className="text-sm">
+          Date and time
+          <input name="dateTime" type="datetime-local" value={form.dateTime} onChange={updateForm} className="mt-1 w-full rounded border px-3 py-2" required />
+        </label>
+        <label className="text-sm">
+          Ticket price
+          <input name="ticketPrice" type="number" min="0" value={form.ticketPrice} onChange={updateForm} className="mt-1 w-full rounded border px-3 py-2" required />
+        </label>
+        <label className="text-sm">
+          Available seats
+          <input name="availableSeats" type="number" min="0" value={form.availableSeats} onChange={updateForm} className="mt-1 w-full rounded border px-3 py-2" required disabled={Boolean(editingId)} />
+        </label>
+        <div className="flex items-end gap-2">
+          <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-white">
+            {editingId ? 'Save changes' : 'Create event'}
+          </button>
+          {editingId && (
+            <button type="button" onClick={resetForm} className="rounded border px-4 py-2">
+              Cancel edit
+            </button>
+          )}
+        </div>
+      </form>
+
+      {!loading && events.length === 0 && (
+        <p className="text-slate-600">No events found.</p>
+      )}
+
+      <div className="grid gap-4 md:grid-cols-2">
+        {events.map((event) => {
+          const eventId = event.id || event._id
+          return (
+            <article key={eventId} className="rounded-lg border bg-white p-4 shadow-sm">
+              <p className="text-sm text-slate-500">{event.eventCode}</p>
+              <h2 className="text-xl font-bold">{event.name}</h2>
+              <p className="text-sm">Available seats: {event.availableSeats}</p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => startEditing(event)}
+                  aria-label={`Edit ${event.name}`}
+                  className="rounded border px-3 py-2"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => deleteEvent(event)}
+                  aria-label={`Delete ${event.name}`}
+                  className="rounded border border-red-600 px-3 py-2 text-red-600"
+                >
+                  Delete
+                </button>
+              </div>
+              <div className="mt-3 flex items-end gap-2">
+                <label className="text-sm">
+                  Seats to add
+                  <input
+                    type="number"
+                    min="1"
+                    value={seatAmounts[eventId] || ''}
+                    onChange={(changeEvent) => setSeatAmounts({
+                      ...seatAmounts,
+                      [eventId]: changeEvent.target.value,
+                    })}
+                    aria-label={`Seats to add for ${event.name}`}
+                    className="mt-1 block w-24 rounded border px-3 py-2"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => addSeats(event)}
+                  className="rounded bg-blue-600 px-3 py-2 text-white"
+                >
+                  Add Seats
+                </button>
+              </div>
+            </article>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
 function App() {
   const [token, setToken] = useState('')
   const [user, setUser] = useState(null)
@@ -736,7 +1039,7 @@ function App() {
         {page === 'events' && <Events token={token} />}
         {page === 'bookings' && <MyBookings token={token} />}
         {page === 'admin' && user.role === 'admin' && (
-          <h1 className="text-2xl font-bold">Admin</h1>
+          <Admin token={token} />
         )}
       </main>
     </div>

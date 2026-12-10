@@ -224,12 +224,12 @@ Create files only when needed by the approved task. Frontend phases follow below
 
 ## Phase 15 — Admin event and seat management
 
-- [ ] RED: test that normal users cannot access admin controls while administrators can (one focused behavior test).
-- [ ] Create a simple admin page with a reusable event form for creation and editing, containing all required event fields.
-- [ ] Use `POST /api/events`, `PUT /api/events/:id` and `DELETE /api/events/:id`; confirm deletion and display backend errors, including confirmed-booking restrictions and duplicate codes.
-- [ ] Add a positive whole-number seat input using `POST /api/events/:id/add-seats`.
-- [ ] Refresh the event list after successful changes. Keep backend authorization independent of UI visibility.
-- [ ] GREEN: run tests and manually verify create, edit, delete, add seats and rejected operations.
+- [x] RED: test that normal users cannot access admin controls while administrators can (one focused behavior test).
+- [x] Create a simple admin page with a reusable event form for creation and editing, containing all required event fields.
+- [x] Use `POST /api/events`, `PUT /api/events/:id` and `DELETE /api/events/:id`; confirm deletion and display backend errors, including confirmed-booking restrictions and duplicate codes.
+- [x] Add a positive whole-number seat input using `POST /api/events/:id/add-seats`.
+- [x] Refresh the event list after successful changes. Keep backend authorization independent of UI visibility.
+- [x] GREEN: run tests and manually verify create, edit, delete, add seats and rejected operations.
 
 ## Phase 16 — Real-time seat availability
 
