@@ -161,6 +161,102 @@ function Register({ onRegistered }) {
   )
 }
 
+function EventCard({ event, onBook }) {
+  const [quantity, setQuantity] = useState(1)
+  const [submitting, setSubmitting] = useState(false)
+  const [message, setMessage] = useState('')
+  const [bookingError, setBookingError] = useState('')
+
+  const eventId = event.id || event._id
+  const alreadyStarted = new Date(event.dateTime).getTime() <= Date.now()
+  const soldOut = event.availableSeats === 0
+  const disabled = soldOut || alreadyStarted || submitting
+
+  async function handleBook() {
+    setMessage('')
+    setBookingError('')
+
+    if (
+      !Number.isInteger(Number(quantity)) ||
+      Number(quantity) < 1 ||
+      Number(quantity) > event.availableSeats
+    ) {
+      setBookingError('Enter a positive whole number that does not exceed available seats.')
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      await onBook(eventId, Number(quantity))
+      setMessage('Booking successful.')
+    } catch (requestError) {
+      setBookingError(requestError.message)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <article className="rounded-lg border bg-white p-4 shadow-sm">
+      <p className="text-sm text-slate-500">{event.eventCode}</p>
+      <h2 className="text-xl font-bold">{event.name}</h2>
+      <dl className="mt-3 space-y-1 text-sm">
+        <div>
+          <dt className="inline font-medium">Venue: </dt>
+          <dd className="inline">{event.venue}</dd>
+        </div>
+        <div>
+          <dt className="inline font-medium">Category: </dt>
+          <dd className="inline">{event.category}</dd>
+        </div>
+        <div>
+          <dt className="inline font-medium">Date and time: </dt>
+          <dd className="inline">
+            {new Date(event.dateTime).toLocaleString()}
+          </dd>
+        </div>
+        <div>
+          <dt className="inline font-medium">Ticket price: </dt>
+          <dd className="inline">${event.ticketPrice}</dd>
+        </div>
+        <div>
+          <dt className="inline font-medium">Available seats: </dt>
+          <dd className="inline">{event.availableSeats}</dd>
+        </div>
+      </dl>
+
+      <div className="mt-4 flex flex-wrap items-end gap-3">
+        <label className="text-sm">
+          Ticket quantity
+          <input
+            type="number"
+            min="1"
+            max={event.availableSeats}
+            value={quantity}
+            onChange={(changeEvent) => setQuantity(changeEvent.target.value)}
+            disabled={disabled}
+            className="mt-1 block w-24 rounded border px-3 py-2"
+          />
+        </label>
+        <button
+          type="button"
+          onClick={handleBook}
+          disabled={disabled}
+          aria-label={`Book ${event.name}`}
+          className="rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-50"
+        >
+          {submitting ? 'Booking...' : 'Book'}
+        </button>
+      </div>
+      <p className="mt-2 text-sm">Total price: ${event.ticketPrice * Number(quantity || 0)}</p>
+      {soldOut && <p className="mt-2 text-sm text-red-600">Sold out.</p>}
+      {alreadyStarted && <p className="mt-2 text-sm text-red-600">Event has started.</p>}
+      {message && <p className="mt-2 text-sm text-green-600">{message}</p>}
+      {bookingError && <p className="mt-2 text-sm text-red-600">{bookingError}</p>}
+    </article>
+  )
+}
+
 function Events({ token }) {
   const [events, setEvents] = useState([])
   const [loading, setLoading] = useState(true)
@@ -174,6 +270,32 @@ function Events({ token }) {
     minPrice: '',
     maxPrice: '',
   })
+
+  async function bookEvent(eventId, quantity) {
+    setError('')
+
+    try {
+      const response = await fetch(`${API_URL}/api/events/${eventId}/book`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ ticketQuantity: quantity }),
+      })
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Unable to book tickets')
+      }
+
+      await fetchEvents({})
+      return data
+    } catch (requestError) {
+      setError(requestError.message)
+      throw requestError
+    }
+  }
 
   async function fetchEvents(searchFilters) {
     setLoading(true)
@@ -345,37 +467,11 @@ function Events({ token }) {
       {!loading && !error && (
         <div className="grid gap-4 md:grid-cols-2">
           {events.map((event) => (
-            <article
+            <EventCard
               key={event.id || event._id}
-              className="rounded-lg border bg-white p-4 shadow-sm"
-            >
-              <p className="text-sm text-slate-500">{event.eventCode}</p>
-              <h2 className="text-xl font-bold">{event.name}</h2>
-              <dl className="mt-3 space-y-1 text-sm">
-                <div>
-                  <dt className="inline font-medium">Venue: </dt>
-                  <dd className="inline">{event.venue}</dd>
-                </div>
-                <div>
-                  <dt className="inline font-medium">Category: </dt>
-                  <dd className="inline">{event.category}</dd>
-                </div>
-                <div>
-                  <dt className="inline font-medium">Date and time: </dt>
-                  <dd className="inline">
-                    {new Date(event.dateTime).toLocaleString()}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="inline font-medium">Ticket price: </dt>
-                  <dd className="inline">${event.ticketPrice}</dd>
-                </div>
-                <div>
-                  <dt className="inline font-medium">Available seats: </dt>
-                  <dd className="inline">{event.availableSeats}</dd>
-                </div>
-              </dl>
-            </article>
+              event={event}
+              onBook={bookEvent}
+            />
           ))}
         </div>
       )}

@@ -208,11 +208,11 @@ Create files only when needed by the approved task. Frontend phases follow below
 
 ## Phase 13 — Ticket booking
 
-- [ ] RED: test disabled booking for sold-out or started events (one parameterized behavior test), and rejection of invalid quantities without sending a request (one parameterized behavior test).
-- [ ] Add a ticket quantity input and Book button to each event; accept only positive whole numbers within the available seat count.
-- [ ] Disable booking when sold out, started or submitting; send the quantity to `POST /api/events/:id/book` using the existing API contract.
-- [ ] Show success or backend error and refresh authoritative availability after the operation. Any displayed price estimate is informational; the server determines the final price.
-- [ ] GREEN: run tests and manually verify successful booking, insufficient seats and updated availability.
+- [x] RED: test disabled booking for sold-out or started events (one parameterized behavior test), and rejection of invalid quantities without sending a request (one parameterized behavior test).
+- [x] Add a ticket quantity input and Book button to each event; accept only positive whole numbers within the available seat count.
+- [x] Disable booking when sold out, started or submitting; send the quantity to `POST /api/events/:id/book` using the existing API contract.
+- [x] Show success or backend error and refresh authoritative availability after the operation. Any displayed price estimate is informational; the server determines the final price.
+- [x] GREEN: run tests and manually verify successful booking, insufficient seats and updated availability.
 
 ## Phase 14 — My Bookings and cancellation
 
