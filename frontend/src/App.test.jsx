@@ -1,10 +1,11 @@
 import '@testing-library/jest-dom/vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import App from './App'
 
 describe('Phase 11 authentication forms', () => {
   afterEach(() => {
+    cleanup()
     vi.restoreAllMocks()
     localStorage.clear()
   })

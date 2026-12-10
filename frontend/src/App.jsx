@@ -161,6 +161,228 @@ function Register({ onRegistered }) {
   )
 }
 
+function Events({ token }) {
+  const [events, setEvents] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [filters, setFilters] = useState({
+    name: '',
+    venue: '',
+    category: '',
+    startDate: '',
+    endDate: '',
+    minPrice: '',
+    maxPrice: '',
+  })
+
+  async function fetchEvents(searchFilters) {
+    setLoading(true)
+    setError('')
+
+    try {
+      const params = new URLSearchParams()
+      Object.entries(searchFilters).forEach(([key, value]) => {
+        if (value) {
+          params.set(key, value)
+        }
+      })
+
+      let url = `${API_URL}/api/events`
+      if (params.toString()) {
+        url = `${API_URL}/api/events/search?${params.toString()}`
+      }
+
+      const response = await fetch(url, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      })
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Unable to load events')
+      }
+
+      setEvents(data.events || [])
+    } catch (requestError) {
+      setError(requestError.message)
+      setEvents([])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    fetchEvents({})
+  }, [token])
+
+  function updateFilter(event) {
+    setFilters({
+      ...filters,
+      [event.target.name]: event.target.value,
+    })
+  }
+
+  function handleSearch(event) {
+    event.preventDefault()
+    fetchEvents(filters)
+  }
+
+  function resetFilters() {
+    const emptyFilters = {
+      name: '',
+      venue: '',
+      category: '',
+      startDate: '',
+      endDate: '',
+      minPrice: '',
+      maxPrice: '',
+    }
+    setFilters(emptyFilters)
+    fetchEvents(emptyFilters)
+  }
+
+  return (
+    <section>
+      <h1 className="mb-4 text-2xl font-bold">Events</h1>
+
+      <form
+        onSubmit={handleSearch}
+        className="mb-6 grid gap-3 rounded-lg border bg-white p-4 md:grid-cols-3"
+      >
+        <label className="text-sm">
+          Name
+          <input
+            name="name"
+            value={filters.name}
+            onChange={updateFilter}
+            className="mt-1 w-full rounded border px-3 py-2"
+          />
+        </label>
+        <label className="text-sm">
+          Venue
+          <input
+            name="venue"
+            value={filters.venue}
+            onChange={updateFilter}
+            className="mt-1 w-full rounded border px-3 py-2"
+          />
+        </label>
+        <label className="text-sm">
+          Category
+          <input
+            name="category"
+            value={filters.category}
+            onChange={updateFilter}
+            className="mt-1 w-full rounded border px-3 py-2"
+          />
+        </label>
+        <label className="text-sm">
+          Start date
+          <input
+            name="startDate"
+            type="date"
+            value={filters.startDate}
+            onChange={updateFilter}
+            className="mt-1 w-full rounded border px-3 py-2"
+          />
+        </label>
+        <label className="text-sm">
+          End date
+          <input
+            name="endDate"
+            type="date"
+            value={filters.endDate}
+            onChange={updateFilter}
+            className="mt-1 w-full rounded border px-3 py-2"
+          />
+        </label>
+        <label className="text-sm">
+          Minimum price
+          <input
+            name="minPrice"
+            type="number"
+            min="0"
+            value={filters.minPrice}
+            onChange={updateFilter}
+            className="mt-1 w-full rounded border px-3 py-2"
+          />
+        </label>
+        <label className="text-sm">
+          Maximum price
+          <input
+            name="maxPrice"
+            type="number"
+            min="0"
+            value={filters.maxPrice}
+            onChange={updateFilter}
+            className="mt-1 w-full rounded border px-3 py-2"
+          />
+        </label>
+        <div className="flex items-end gap-2 md:col-span-2">
+          <button
+            type="submit"
+            className="rounded bg-blue-600 px-4 py-2 text-white"
+          >
+            Search
+          </button>
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="rounded border px-4 py-2"
+          >
+            Reset
+          </button>
+        </div>
+      </form>
+
+      {loading && <p className="text-slate-600">Loading events...</p>}
+      {error && <p className="text-red-600">{error}</p>}
+      {!loading && !error && events.length === 0 && (
+        <p className="text-slate-600">No events found.</p>
+      )}
+
+      {!loading && !error && (
+        <div className="grid gap-4 md:grid-cols-2">
+          {events.map((event) => (
+            <article
+              key={event.id || event._id}
+              className="rounded-lg border bg-white p-4 shadow-sm"
+            >
+              <p className="text-sm text-slate-500">{event.eventCode}</p>
+              <h2 className="text-xl font-bold">{event.name}</h2>
+              <dl className="mt-3 space-y-1 text-sm">
+                <div>
+                  <dt className="inline font-medium">Venue: </dt>
+                  <dd className="inline">{event.venue}</dd>
+                </div>
+                <div>
+                  <dt className="inline font-medium">Category: </dt>
+                  <dd className="inline">{event.category}</dd>
+                </div>
+                <div>
+                  <dt className="inline font-medium">Date and time: </dt>
+                  <dd className="inline">
+                    {new Date(event.dateTime).toLocaleString()}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="inline font-medium">Ticket price: </dt>
+                  <dd className="inline">${event.ticketPrice}</dd>
+                </div>
+                <div>
+                  <dt className="inline font-medium">Available seats: </dt>
+                  <dd className="inline">{event.availableSeats}</dd>
+                </div>
+              </dl>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
 function App() {
   const [token, setToken] = useState('')
   const [user, setUser] = useState(null)
@@ -257,7 +479,7 @@ function App() {
 
       <main className="mx-auto max-w-4xl p-6">
         <p className="mb-4 font-medium">Welcome, {user.name}</p>
-        {page === 'events' && <h1 className="text-2xl font-bold">Events</h1>}
+        {page === 'events' && <Events token={token} />}
         {page === 'bookings' && (
           <h1 className="text-2xl font-bold">My Bookings</h1>
         )}

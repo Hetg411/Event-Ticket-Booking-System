@@ -186,8 +186,8 @@ Create files only when needed by the approved task. Frontend phases follow below
 - [x] Initialize `frontend/` using React + Vite (JavaScript) and configure Tailwind CSS.
 - [x] Remove starter content and create a minimal application shell.
 - [x] Configure the API base URL with a Vite environment variable and provide `.env.example`; never put secrets in frontend environment variables.
-- [ ] Configure Vitest and React Testing Library before the first functional RED phase.
-- [ ] Verify the frontend starts and builds. No automated tests for setup alone.
+- [x] Configure Vitest and React Testing Library before the first functional RED phase.
+- [x] Verify the frontend starts and builds. No automated tests for setup alone.
 - [ ] Verify the development MongoDB replica set is initialized and writable and the backend supports transactions before full-stack booking tests. Preserve existing data; confirm REST and socket CORS for the frontend origin.
 
 ## Phase 11 — Authentication and navigation
@@ -201,9 +201,9 @@ Create files only when needed by the approved task. Frontend phases follow below
 
 ## Phase 12 — Event dashboard and search
 
-- [ ] Fetch upcoming events from `GET /api/events` and display event code, name, venue, category, date/time, price and available seats.
-- [ ] Add simple search/filter inputs for name, venue, category, date range and price range. Submit combined filters to `GET /api/events/search`; provide a reset button.
-- [ ] Show loading, empty results and API errors. Use simple responsive cards or a table.
+- [x] Fetch upcoming events from `GET /api/events` and display event code, name, venue, category, date/time, price and available seats.
+- [x] Add simple search/filter inputs for name, venue, category, date range and price range. Submit combined filters to `GET /api/events/search`; provide a reset button.
+- [x] Show loading, empty results and API errors. Use simple responsive cards or a table.
 - [ ] Manually verify listing, individual and combined filters, reset and empty results. Reuse backend search tests rather than duplicating all filter combinations in frontend tests.
 
 ## Phase 13 — Ticket booking
