@@ -5,6 +5,7 @@ const os = require('os');
 const request = require('supertest');
 const { io } = require('socket.io-client');
 const app = require('../../src/app');
+const socketServer = require('../../src/sockets/socketServer');
 const User = require('../../src/models/User');
 const Event = require('../../src/models/Event');
 const Booking = require('../../src/models/Booking');
@@ -25,7 +26,7 @@ describe('Socket.IO seat availability updates', () => {
       }
     );
 
-    httpServer = http.createServer(app);
+    httpServer = socketServer.createSocketServer(http.createServer(app));
     await new Promise((resolve) => {
       httpServer.listen(0, '127.0.0.1', resolve);
     });
