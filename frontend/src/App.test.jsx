@@ -165,6 +165,63 @@ describe('Phase 13 ticket booking', () => {
     })
   })
 
+  describe('Phase 15 admin event management', () => {
+    afterEach(() => {
+      cleanup()
+      vi.restoreAllMocks()
+      localStorage.clear()
+    })
+
+    test('administrator sees event management controls while normal user does not', async () => {
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          events: [{
+            id: 'event-id',
+            eventCode: 'EVT-ADMIN',
+            name: 'Admin Event',
+            venue: 'Admin Venue',
+            category: 'Test',
+            dateTime: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+            ticketPrice: 500,
+            availableSeats: 10,
+          }],
+        }),
+      })
+
+      localStorage.setItem('token', 'admin-token')
+      localStorage.setItem('user', JSON.stringify({
+        id: 'admin-id',
+        name: 'Admin User',
+        email: 'admin@example.com',
+        role: 'admin',
+      }))
+
+      render(<App />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Admin' }))
+
+      expect(await screen.findByRole('button', { name: 'Create event' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Edit Admin Event' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Delete Admin Event' })).toBeInTheDocument()
+      expect(screen.getByLabelText('Seats to add for Admin Event')).toBeInTheDocument()
+
+      cleanup()
+
+      localStorage.setItem('token', 'user-token')
+      localStorage.setItem('user', JSON.stringify({
+        id: 'user-id',
+        name: 'Normal User',
+        email: 'user@example.com',
+        role: 'user',
+      }))
+
+      render(<App />)
+
+      expect(screen.queryByRole('button', { name: 'Admin' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Create event' })).not.toBeInTheDocument()
+    })
+  })
+
   describe('Phase 14 booking cancellation', () => {
     afterEach(() => {
       cleanup()
