@@ -98,3 +98,114 @@ describe('Phase 11 authentication forms', () => {
     expect(await screen.findByText(/registration successful/i)).toBeInTheDocument()
   })
 })
+
+describe('Phase 13 ticket booking', () => {
+  afterEach(() => {
+    cleanup()
+    vi.restoreAllMocks()
+    localStorage.clear()
+  })
+
+  test('valid ticket quantity submits the authenticated booking request', async () => {
+    localStorage.setItem('token', 'test-token')
+    localStorage.setItem('user', JSON.stringify({
+      id: 'user-id',
+      name: 'Test User',
+      email: 'test@example.com',
+      role: 'user',
+    }))
+
+    global.fetch = vi.fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          events: [{
+            id: 'event-id',
+            eventCode: 'EVT-001',
+            name: 'Test Event',
+            venue: 'Test Venue',
+            category: 'Test',
+            dateTime: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+            ticketPrice: 500,
+            availableSeats: 10,
+          }],
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          booking: {
+            ticketQuantity: 2,
+            totalPrice: 1000,
+            status: 'confirmed',
+          },
+          seatsAvailable: 8,
+        }),
+      })
+
+    render(<App />)
+
+    const quantityInput = await screen.findByLabelText('Ticket quantity')
+    fireEvent.change(quantityInput, {
+      target: { value: '2' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Book Test Event' }))
+
+    await waitFor(() => {
+      expect(global.fetch).toHaveBeenCalledWith(
+        'http://localhost:3000/api/events/event-id/book',
+        expect.objectContaining({
+          method: 'POST',
+          headers: expect.objectContaining({
+            Authorization: 'Bearer test-token',
+          }),
+          body: JSON.stringify({ ticketQuantity: 2 }),
+        })
+      )
+    })
+  })
+
+  test.each([
+    {
+      name: 'sold-out event',
+      availableSeats: 0,
+      dateTime: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+    },
+    {
+      name: 'started event',
+      availableSeats: 10,
+      dateTime: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+    },
+  ])('Book button is disabled for $name', async (eventData) => {
+    localStorage.setItem('token', 'test-token')
+    localStorage.setItem('user', JSON.stringify({
+      id: 'user-id',
+      name: 'Test User',
+      email: 'test@example.com',
+      role: 'user',
+    }))
+
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        events: [{
+          id: 'event-id',
+          eventCode: 'EVT-002',
+          name: 'Unavailable Event',
+          venue: 'Test Venue',
+          category: 'Test',
+          dateTime: eventData.dateTime,
+          ticketPrice: 500,
+          availableSeats: eventData.availableSeats,
+        }],
+      }),
+    })
+
+    render(<App />)
+
+    const bookButton = await screen.findByRole('button', {
+      name: 'Book Unavailable Event',
+    })
+    expect(bookButton).toBeDisabled()
+  })
+})
