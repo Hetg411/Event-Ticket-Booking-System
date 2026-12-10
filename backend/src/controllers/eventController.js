@@ -1,6 +1,7 @@
 const Event = require('../models/Event');
 const Booking = require('../models/Booking');
 const mongoose = require('mongoose');
+const socketServer = require('../sockets/socketServer');
 
 function validateEventInput(body, isUpdate) {
   if (!isUpdate && (
@@ -289,6 +290,11 @@ async function bookEvent(request, response) {
       booking = createdBookings[0];
     });
 
+    socketServer.broadcastSeatsUpdated(
+      updatedEvent.id,
+      updatedEvent.availableSeats
+    );
+
     return response.status(201).json({
       booking,
       seatsAvailable: updatedEvent.availableSeats,
@@ -331,6 +337,8 @@ async function addSeats(request, response) {
     if (!event) {
       return response.status(404).json({ message: 'Event not found' });
     }
+
+    socketServer.broadcastSeatsUpdated(event.id, event.availableSeats);
 
     return response.status(200).json({
       eventId: event.id,

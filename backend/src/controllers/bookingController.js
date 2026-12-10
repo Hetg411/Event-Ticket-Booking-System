@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const Booking = require('../models/Booking');
 const Event = require('../models/Event');
+const socketServer = require('../sockets/socketServer');
 
 async function getMyBookings(request, response) {
   try {
@@ -91,6 +92,12 @@ async function cancelBooking(request, response) {
         }
       );
     });
+
+    const restoredEvent = await Event.findById(cancelledBooking.event);
+    socketServer.broadcastSeatsUpdated(
+      restoredEvent.id,
+      restoredEvent.availableSeats
+    );
 
     return response.status(200).json({
       message: 'Booking cancelled successfully',

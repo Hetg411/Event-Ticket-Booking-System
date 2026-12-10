@@ -6,6 +6,7 @@ const cors = require('cors');
 const authRoutes = require('./routes/authRoutes');
 const eventRoutes = require('./routes/eventRoutes');
 const bookingRoutes = require('./routes/bookingRoutes');
+const socketServer = require('./sockets/socketServer');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -27,9 +28,10 @@ async function startServer() {
     await mongoose.connect(MONGODB_URI);
     console.log('MongoDB connected');
 
-    app.listen(PORT, function () {
+    const httpServer = app.listen(PORT, function () {
       console.log(`Server running on http://localhost:${PORT}`);
     });
+    socketServer.createSocketServer(httpServer);
   } catch (error) {
     console.error('Failed to connect to MongoDB:', error.message);
     process.exitCode = 1;

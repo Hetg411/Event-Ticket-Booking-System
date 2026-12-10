@@ -184,4 +184,31 @@ describe('Socket.IO seat availability updates', () => {
     expect(response.status).toBe(400);
     expect(updateListener).not.toHaveBeenCalled();
   });
+
+  test('socket connections with missing or invalid JWTs are rejected', async () => {
+    const missingSocket = io(serverAddress, {
+      transports: ['websocket'],
+      reconnection: false,
+      timeout: 1000,
+    });
+    sockets.push(missingSocket);
+
+    await expect(new Promise((resolve, reject) => {
+      missingSocket.once('connect', resolve);
+      missingSocket.once('connect_error', reject);
+    })).rejects.toBeDefined();
+
+    const invalidSocket = io(serverAddress, {
+      auth: { token: 'invalid-token' },
+      transports: ['websocket'],
+      reconnection: false,
+      timeout: 1000,
+    });
+    sockets.push(invalidSocket);
+
+    await expect(new Promise((resolve, reject) => {
+      invalidSocket.once('connect', resolve);
+      invalidSocket.once('connect_error', reject);
+    })).rejects.toBeDefined();
+  });
 });
