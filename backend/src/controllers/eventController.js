@@ -1,5 +1,6 @@
 const Event = require('../models/Event');
 const Booking = require('../models/Booking');
+const mongoose = require('mongoose');
 
 function validateEventInput(body, isUpdate) {
   if (!isUpdate && (
@@ -171,7 +172,7 @@ async function updateEvent(request, response) {
     const event = await Event.findByIdAndUpdate(
       request.params.id,
       request.body,
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
 
     if (!event) {
@@ -211,10 +212,102 @@ async function deleteEvent(request, response) {
   }
 }
 
+async function bookEvent(request, response) {
+  const ticketQuantity = request.body.ticketQuantity;
+
+  if (
+    typeof ticketQuantity !== 'number' ||
+    !Number.isInteger(ticketQuantity) ||
+    ticketQuantity < 1
+  ) {
+    return response.status(400).json({
+      message: 'Ticket quantity must be a positive whole number',
+    });
+  }
+
+  const session = await mongoose.startSession();
+
+  try {
+    let booking;
+    let updatedEvent;
+
+    await session.withTransaction(async () => {
+      const event = await Event.findById(request.params.id).session(session);
+      if (!event) {
+        const error = new Error('Event not found');
+        error.statusCode = 404;
+        throw error;
+      }
+
+      if (new Date(event.dateTime).getTime() <= Date.now()) {
+        const error = new Error('Event has already started');
+        error.statusCode = 400;
+        throw error;
+      }
+
+      if (event.availableSeats < ticketQuantity) {
+        const error = new Error('Insufficient available seats');
+        error.statusCode = 400;
+        throw error;
+      }
+
+      updatedEvent = await Event.findOneAndUpdate(
+        {
+          _id: event.id,
+          availableSeats: { $gte: ticketQuantity },
+          dateTime: { $gt: new Date() },
+        },
+        {
+          $inc: { availableSeats: -ticketQuantity },
+        },
+        {
+          returnDocument: 'after',
+          session,
+        }
+      );
+
+      if (!updatedEvent) {
+        const error = new Error('Insufficient available seats');
+        error.statusCode = 400;
+        throw error;
+      }
+
+      const totalPrice = event.ticketPrice * ticketQuantity;
+      const createdBookings = await Booking.create(
+        [
+          {
+            user: request.user.id,
+            event: event.id,
+            ticketQuantity,
+            totalPrice,
+            status: 'confirmed',
+          },
+        ],
+        { session }
+      );
+
+      booking = createdBookings[0];
+    });
+
+    return response.status(201).json({
+      booking,
+      seatsAvailable: updatedEvent.availableSeats,
+    });
+  } catch (error) {
+    if (error.statusCode) {
+      return response.status(error.statusCode).json({ message: error.message });
+    }
+    return response.status(500).json({ message: 'Unable to complete booking' });
+  } finally {
+    await session.endSession();
+  }
+}
+
 module.exports = {
   createEvent,
   getEvents,
   searchEvents,
   updateEvent,
   deleteEvent,
+  bookEvent,
 };
