@@ -6,6 +6,7 @@ import App from './App'
 describe('Phase 11 authentication forms', () => {
   afterEach(() => {
     vi.restoreAllMocks()
+    localStorage.clear()
   })
 
   test('successful login submits credentials and updates authenticated state', async () => {

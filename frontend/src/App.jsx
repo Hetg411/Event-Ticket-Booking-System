@@ -1,10 +1,271 @@
-function App() {
+import { useEffect, useState } from 'react'
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
+
+function Login({ onLogin }) {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    setLoading(true)
+    setError('')
+
+    try {
+      const response = await fetch(`${API_URL}/api/auth/login`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email, password }),
+      })
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Login failed')
+      }
+
+      onLogin(data.token, data.user)
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-100">
-      <h1 className="text-3xl font-bold text-slate-900">
-        Event Ticket Booking System
-      </h1>
-    </main>
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div>
+        <label htmlFor="login-email" className="block text-sm font-medium">
+          Email
+        </label>
+        <input
+          id="login-email"
+          type="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          className="mt-1 w-full rounded border px-3 py-2"
+          required
+        />
+      </div>
+      <div>
+        <label htmlFor="login-password" className="block text-sm font-medium">
+          Password
+        </label>
+        <input
+          id="login-password"
+          type="password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          className="mt-1 w-full rounded border px-3 py-2"
+          required
+        />
+      </div>
+      {error && <p className="text-sm text-red-600">{error}</p>}
+      <button
+        type="submit"
+        disabled={loading}
+        className="w-full rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-50"
+      >
+        {loading ? 'Signing in...' : 'Sign in'}
+      </button>
+    </form>
+  )
+}
+
+function Register({ onRegistered }) {
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    setLoading(true)
+    setError('')
+
+    try {
+      const response = await fetch(`${API_URL}/api/auth/register`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ name, email, password }),
+      })
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Registration failed')
+      }
+
+      onRegistered(data.message)
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div>
+        <label htmlFor="register-name" className="block text-sm font-medium">
+          Name
+        </label>
+        <input
+          id="register-name"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          className="mt-1 w-full rounded border px-3 py-2"
+          required
+        />
+      </div>
+      <div>
+        <label htmlFor="register-email" className="block text-sm font-medium">
+          Email
+        </label>
+        <input
+          id="register-email"
+          type="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          className="mt-1 w-full rounded border px-3 py-2"
+          required
+        />
+      </div>
+      <div>
+        <label htmlFor="register-password" className="block text-sm font-medium">
+          Password
+        </label>
+        <input
+          id="register-password"
+          type="password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          className="mt-1 w-full rounded border px-3 py-2"
+          required
+        />
+      </div>
+      {error && <p className="text-sm text-red-600">{error}</p>}
+      <button
+        type="submit"
+        disabled={loading}
+        className="w-full rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-50"
+      >
+        {loading ? 'Creating account...' : 'Create account'}
+      </button>
+    </form>
+  )
+}
+
+function App() {
+  const [token, setToken] = useState('')
+  const [user, setUser] = useState(null)
+  const [authMode, setAuthMode] = useState('login')
+  const [page, setPage] = useState('events')
+  const [message, setMessage] = useState('')
+
+  useEffect(() => {
+    const storedToken = localStorage.getItem('token')
+    const storedUser = localStorage.getItem('user')
+
+    if (storedToken && storedUser) {
+      setToken(storedToken)
+      setUser(JSON.parse(storedUser))
+    }
+  }, [])
+
+  function handleLogin(nextToken, nextUser) {
+    localStorage.setItem('token', nextToken)
+    localStorage.setItem('user', JSON.stringify(nextUser))
+    setToken(nextToken)
+    setUser(nextUser)
+  }
+
+  function handleLogout() {
+    localStorage.removeItem('token')
+    localStorage.removeItem('user')
+    setToken('')
+    setUser(null)
+    setPage('events')
+  }
+
+  function handleRegistered(successMessage) {
+    setMessage(successMessage)
+    setAuthMode('login')
+  }
+
+  if (!token || !user) {
+    return (
+      <main className="min-h-screen bg-slate-100 px-4 py-12">
+        <div className="mx-auto max-w-md rounded-lg bg-white p-6 shadow">
+          <h1 className="mb-6 text-center text-2xl font-bold">
+            Event Ticket Booking System
+          </h1>
+          {message && (
+            <p className="mb-4 rounded bg-green-100 px-3 py-2 text-sm text-green-700">
+              {message}
+            </p>
+          )}
+          <div className="mb-6 flex gap-2">
+            <button
+              type="button"
+              onClick={() => setAuthMode('login')}
+              className="flex-1 rounded border px-3 py-2"
+            >
+              Login
+            </button>
+            <button
+              type="button"
+              onClick={() => setAuthMode('register')}
+              className="flex-1 rounded border px-3 py-2"
+            >
+              Register
+            </button>
+          </div>
+          {authMode === 'login' ? (
+            <Login onLogin={handleLogin} />
+          ) : (
+            <Register onRegistered={handleRegistered} />
+          )}
+        </div>
+      </main>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-100">
+      <nav className="flex flex-wrap items-center gap-4 bg-slate-900 px-4 py-3 text-white">
+        <button type="button" onClick={() => setPage('events')}>
+          Events
+        </button>
+        <button type="button" onClick={() => setPage('bookings')}>
+          My Bookings
+        </button>
+        {user.role === 'admin' && (
+          <button type="button" onClick={() => setPage('admin')}>
+            Admin
+          </button>
+        )}
+        <button type="button" onClick={handleLogout} className="ml-auto">
+          Logout
+        </button>
+      </nav>
+
+      <main className="mx-auto max-w-4xl p-6">
+        <p className="mb-4 font-medium">Welcome, {user.name}</p>
+        {page === 'events' && <h1 className="text-2xl font-bold">Events</h1>}
+        {page === 'bookings' && (
+          <h1 className="text-2xl font-bold">My Bookings</h1>
+        )}
+        {page === 'admin' && user.role === 'admin' && (
+          <h1 className="text-2xl font-bold">Admin</h1>
+        )}
+      </main>
+    </div>
   )
 }
 
