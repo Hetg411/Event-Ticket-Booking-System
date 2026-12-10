@@ -1,0 +1,140 @@
+const Event = require('../models/Event');
+const Booking = require('../models/Booking');
+
+function validateEventInput(body, isUpdate) {
+  if (!isUpdate && (
+    !body.eventCode ||
+    !body.name ||
+    !body.venue ||
+    !body.category ||
+    !body.dateTime ||
+    body.ticketPrice === undefined ||
+    body.availableSeats === undefined
+  )) {
+    return 'All event fields are required';
+  }
+
+  if (body.eventCode !== undefined && typeof body.eventCode !== 'string') {
+    return 'Event code must be a string';
+  }
+  if (body.name !== undefined && (typeof body.name !== 'string' || body.name.trim().length < 2)) {
+    return 'Event name must contain at least 2 characters';
+  }
+  if (body.venue !== undefined && (typeof body.venue !== 'string' || body.venue.trim().length < 2)) {
+    return 'Venue must contain at least 2 characters';
+  }
+  if (body.category !== undefined && (typeof body.category !== 'string' || body.category.trim().length < 2)) {
+    return 'Category must contain at least 2 characters';
+  }
+  if (body.dateTime !== undefined && Number.isNaN(new Date(body.dateTime).getTime())) {
+    return 'Date and time must be valid';
+  }
+  if (body.ticketPrice !== undefined && (
+    typeof body.ticketPrice !== 'number' ||
+    !Number.isFinite(body.ticketPrice) ||
+    body.ticketPrice < 0
+  )) {
+    return 'Ticket price must be zero or a positive number';
+  }
+  if (body.availableSeats !== undefined && (
+    typeof body.availableSeats !== 'number' ||
+    !Number.isInteger(body.availableSeats) ||
+    body.availableSeats < 0
+  )) {
+    return 'Available seats must be a positive whole number';
+  }
+
+  return null;
+}
+
+async function createEvent(request, response) {
+  try {
+    const validationError = validateEventInput(request.body, false);
+    if (validationError) {
+      return response.status(400).json({ message: validationError });
+    }
+
+    const event = await Event.create({
+      eventCode: request.body.eventCode,
+      name: request.body.name,
+      venue: request.body.venue,
+      category: request.body.category,
+      dateTime: request.body.dateTime,
+      ticketPrice: request.body.ticketPrice,
+      availableSeats: request.body.availableSeats,
+    });
+
+    return response.status(201).json({ event });
+  } catch (error) {
+    if (error.code === 11000) {
+      return response.status(409).json({ message: 'Event code already exists' });
+    }
+    return response.status(400).json({ message: error.message || 'Unable to create event' });
+  }
+}
+
+async function getEvents(request, response) {
+  try {
+    const events = await Event.find({});
+    return response.status(200).json({ events });
+  } catch (error) {
+    return response.status(500).json({ message: 'Unable to retrieve events' });
+  }
+}
+
+async function updateEvent(request, response) {
+  try {
+    const validationError = validateEventInput(request.body, true);
+    if (validationError) {
+      return response.status(400).json({ message: validationError });
+    }
+
+    const event = await Event.findByIdAndUpdate(
+      request.params.id,
+      request.body,
+      { new: true, runValidators: true }
+    );
+
+    if (!event) {
+      return response.status(404).json({ message: 'Event not found' });
+    }
+
+    return response.status(200).json({ event });
+  } catch (error) {
+    if (error.code === 11000) {
+      return response.status(409).json({ message: 'Event code already exists' });
+    }
+    return response.status(400).json({ message: error.message || 'Unable to update event' });
+  }
+}
+
+async function deleteEvent(request, response) {
+  try {
+    const confirmedBooking = await Booking.exists({
+      event: request.params.id,
+      status: 'confirmed',
+    });
+
+    if (confirmedBooking) {
+      return response.status(409).json({
+        message: 'Event cannot be deleted because it has confirmed bookings',
+      });
+    }
+
+    const event = await Event.findByIdAndDelete(request.params.id);
+    if (!event) {
+      return response.status(404).json({ message: 'Event not found' });
+    }
+
+    return response.status(200).json({ message: 'Event deleted successfully' });
+  } catch (error) {
+    return response.status(500).json({ message: 'Unable to delete event' });
+  }
+}
+
+module.exports = {
+  createEvent,
+  getEvents,
+  updateEvent,
+  deleteEvent,
+};
