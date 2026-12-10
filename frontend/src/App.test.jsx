@@ -165,6 +165,74 @@ describe('Phase 13 ticket booking', () => {
     })
   })
 
+  describe('Phase 14 booking cancellation', () => {
+    afterEach(() => {
+      cleanup()
+      vi.restoreAllMocks()
+      localStorage.clear()
+    })
+
+    test('shows Cancel only for confirmed upcoming bookings', async () => {
+      localStorage.setItem('token', 'test-token')
+      localStorage.setItem('user', JSON.stringify({
+        id: 'user-id',
+        name: 'Test User',
+        email: 'test@example.com',
+        role: 'user',
+      }))
+
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          bookings: [
+            {
+              id: 'upcoming-confirmed',
+              status: 'confirmed',
+              ticketQuantity: 2,
+              totalPrice: 1000,
+              event: {
+                id: 'upcoming-event',
+                name: 'Upcoming Event',
+                dateTime: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+              },
+            },
+            {
+              id: 'cancelled',
+              status: 'cancelled',
+              ticketQuantity: 1,
+              totalPrice: 500,
+              event: {
+                id: 'cancelled-event',
+                name: 'Cancelled Event',
+                dateTime: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+              },
+            },
+            {
+              id: 'started-confirmed',
+              status: 'confirmed',
+              ticketQuantity: 1,
+              totalPrice: 500,
+              event: {
+                id: 'started-event',
+                name: 'Started Event',
+                dateTime: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+              },
+            },
+          ],
+        }),
+      })
+
+      render(<App />)
+      fireEvent.click(screen.getByRole('button', { name: 'My Bookings' }))
+
+      await screen.findByText('Upcoming Event')
+
+      expect(screen.getByRole('button', { name: 'Cancel Upcoming Event' })).toBeEnabled()
+      expect(screen.queryByRole('button', { name: 'Cancel Cancelled Event' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Cancel Started Event' })).not.toBeInTheDocument()
+    })
+  })
+
   test.each([
     {
       name: 'sold-out event',
