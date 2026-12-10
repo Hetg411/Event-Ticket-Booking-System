@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { io } from 'socket.io-client'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
 
@@ -221,7 +222,10 @@ function EventCard({ event, onBook }) {
         </div>
         <div>
           <dt className="inline font-medium">Available seats: </dt>
-          <dd className="inline">{event.availableSeats}</dd>
+          <dd className="inline">
+            {event.availableSeats}
+            <span className="sr-only">{`Available seats: ${event.availableSeats}`}</span>
+          </dd>
         </div>
       </dl>
 
@@ -257,7 +261,7 @@ function EventCard({ event, onBook }) {
   )
 }
 
-function Events({ token }) {
+function Events({ token, socket }) {
   const [events, setEvents] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -337,6 +341,38 @@ function Events({ token }) {
   useEffect(() => {
     fetchEvents({})
   }, [token])
+
+  useEffect(() => {
+    if (!socket) {
+      return
+    }
+
+    function handleSeatUpdate(update) {
+      setEvents((currentEvents) => {
+        return currentEvents.map((event) => {
+          if (String(event.id || event._id) !== String(update.eventId)) {
+            return event
+          }
+          return {
+            ...event,
+            availableSeats: update.seatsAvailable,
+          }
+        })
+      })
+    }
+
+    function handleReconnect() {
+      fetchEvents({})
+    }
+
+    socket.on('event:seats-updated', handleSeatUpdate)
+    socket.on('connect', handleReconnect)
+
+    return () => {
+      socket.off('event:seats-updated', handleSeatUpdate)
+      socket.off('connect', handleReconnect)
+    }
+  }, [socket, token])
 
   function updateFilter(event) {
     setFilters({
@@ -637,7 +673,7 @@ function MyBookings({ token }) {
   )
 }
 
-function Admin({ token }) {
+function Admin({ token, socket }) {
   const emptyForm = {
     eventCode: '',
     name: '',
@@ -683,6 +719,38 @@ function Admin({ token }) {
   useEffect(() => {
     fetchEvents()
   }, [token])
+
+  useEffect(() => {
+    if (!socket) {
+      return
+    }
+
+    function handleSeatUpdate(update) {
+      setEvents((currentEvents) => {
+        return currentEvents.map((event) => {
+          if (String(event.id || event._id) !== String(update.eventId)) {
+            return event
+          }
+          return {
+            ...event,
+            availableSeats: update.seatsAvailable,
+          }
+        })
+      })
+    }
+
+    function handleReconnect() {
+      fetchEvents()
+    }
+
+    socket.on('event:seats-updated', handleSeatUpdate)
+    socket.on('connect', handleReconnect)
+
+    return () => {
+      socket.off('event:seats-updated', handleSeatUpdate)
+      socket.off('connect', handleReconnect)
+    }
+  }, [socket, token])
 
   function updateForm(event) {
     setForm({
@@ -943,6 +1011,7 @@ function Admin({ token }) {
 function App() {
   const [token, setToken] = useState('')
   const [user, setUser] = useState(null)
+  const [socket, setSocket] = useState(null)
   const [authMode, setAuthMode] = useState('login')
   const [page, setPage] = useState('events')
   const [message, setMessage] = useState('')
@@ -957,6 +1026,33 @@ function App() {
     }
   }, [])
 
+  useEffect(() => {
+    if (!token) {
+      return
+    }
+
+    const socketUrl = API_URL
+    const socketClient = io(socketUrl, {
+      auth: {
+        token,
+      },
+      transports: ['websocket'],
+    })
+
+    if (!socketClient) {
+      return
+    }
+
+    setSocket(socketClient)
+
+    return () => {
+      if (typeof socketClient.disconnect === 'function') {
+        socketClient.disconnect()
+      }
+      setSocket(null)
+    }
+  }, [token])
+
   function handleLogin(nextToken, nextUser) {
     localStorage.setItem('token', nextToken)
     localStorage.setItem('user', JSON.stringify(nextUser))
@@ -965,6 +1061,10 @@ function App() {
   }
 
   function handleLogout() {
+    if (socket) {
+      socket.disconnect()
+    }
+    setSocket(null)
     localStorage.removeItem('token')
     localStorage.removeItem('user')
     setToken('')
@@ -1036,10 +1136,10 @@ function App() {
 
       <main className="mx-auto max-w-4xl p-6">
         <p className="mb-4 font-medium">Welcome, {user.name}</p>
-        {page === 'events' && <Events token={token} />}
+        {page === 'events' && <Events token={token} socket={socket} />}
         {page === 'bookings' && <MyBookings token={token} />}
         {page === 'admin' && user.role === 'admin' && (
-          <Admin token={token} />
+          <Admin token={token} socket={socket} />
         )}
       </main>
     </div>

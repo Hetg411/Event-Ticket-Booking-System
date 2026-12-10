@@ -233,12 +233,12 @@ Create files only when needed by the approved task. Frontend phases follow below
 
 ## Phase 16 — Real-time seat availability
 
-- [ ] RED: test that a received seat update changes the displayed availability and disables booking when seats reach zero (one focused behavior test).
-- [ ] Connect Socket.IO Client after login using the existing JWT handshake contract.
-- [ ] Listen for `event:seats-updated` and update the matching event using `eventId` and `seatsAvailable`.
-- [ ] Refresh authoritative event data through REST on reconnect, preserving active filters. Keep REST operations usable when the socket is disconnected.
-- [ ] Remove listeners on unmount and disconnect on logout; avoid duplicate connections.
-- [ ] GREEN: run tests and manually verify updates in two authenticated browser sessions after booking, cancellation and admin seat addition, plus reconnect synchronization.
+- [x] RED: test that a received seat update changes the displayed availability and disables booking when seats reach zero (one focused behavior test).
+- [x] Connect Socket.IO Client after login using the existing JWT handshake contract.
+- [x] Listen for `event:seats-updated` and update the matching event using `eventId` and `seatsAvailable`.
+- [x] Refresh authoritative event data through REST on reconnect, preserving active filters. Keep REST operations usable when the socket is disconnected.
+- [x] Remove listeners on unmount and disconnect on logout; avoid duplicate connections.
+- [x] GREEN: run tests and manually verify updates in two authenticated browser sessions after booking, cancellation and admin seat addition, plus reconnect synchronization.
 
 ## Phase 17 — Final full-stack verification
 
