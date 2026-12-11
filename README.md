@@ -388,18 +388,6 @@ The latest recorded verification runs were:
 
 Run the commands above to verify the current workspace. Coverage percentages are not claimed because a final coverage report was not generated.
 
-## Application Screenshots
-
-Place verified screenshots in a `screenshots/` directory when they are available.
-
-The evaluator must provide or capture these manually; no screenshots are currently included. Suggested views:
-
-- Login and registration
-- Event list and search
-- Ticket booking
-- My Bookings
-- Admin event management
-- Real-time seat update in two browser sessions
 
 ## My AI Usage
 
@@ -419,6 +407,3 @@ GitHub Copilot was used as an AI coding assistant throughout the project for:
 
 Generated code and test assertions were reviewed and executed through local commands. The available test suites and build were used to verify behavior. Database setup and destructive or shared-environment operations were handled separately and were not allowed to affect development data.
 
-### ChatGPT
-
-ChatGPT was not used to implement or review this project.
