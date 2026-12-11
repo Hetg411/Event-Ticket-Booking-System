@@ -37,9 +37,9 @@ function Login({ onLogin }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-5">
       <div>
-        <label htmlFor="login-email" className="block text-sm font-medium">
+        <label htmlFor="login-email" className="block text-sm font-semibold text-slate-700">
           Email
         </label>
         <input
@@ -47,12 +47,13 @@ function Login({ onLogin }) {
           type="email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          className="mt-1 w-full rounded border px-3 py-2"
+          placeholder="you@example.com"
+          className="form-input mt-2 px-4 py-3"
           required
         />
       </div>
       <div>
-        <label htmlFor="login-password" className="block text-sm font-medium">
+        <label htmlFor="login-password" className="block text-sm font-semibold text-slate-700">
           Password
         </label>
         <input
@@ -60,15 +61,16 @@ function Login({ onLogin }) {
           type="password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          className="mt-1 w-full rounded border px-3 py-2"
+          placeholder="Enter your password"
+          className="form-input mt-2 px-4 py-3"
           required
         />
       </div>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</p>}
       <button
         type="submit"
         disabled={loading}
-        className="w-full rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-50"
+        className="primary-button w-full"
       >
         {loading ? 'Signing in...' : 'Sign in'}
       </button>
@@ -111,21 +113,22 @@ function Register({ onRegistered }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-5">
       <div>
-        <label htmlFor="register-name" className="block text-sm font-medium">
+        <label htmlFor="register-name" className="block text-sm font-semibold text-slate-700">
           Name
         </label>
         <input
           id="register-name"
           value={name}
           onChange={(event) => setName(event.target.value)}
-          className="mt-1 w-full rounded border px-3 py-2"
+          placeholder="Your full name"
+          className="form-input mt-2 px-4 py-3"
           required
         />
       </div>
       <div>
-        <label htmlFor="register-email" className="block text-sm font-medium">
+        <label htmlFor="register-email" className="block text-sm font-semibold text-slate-700">
           Email
         </label>
         <input
@@ -133,12 +136,13 @@ function Register({ onRegistered }) {
           type="email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          className="mt-1 w-full rounded border px-3 py-2"
+          placeholder="you@example.com"
+          className="form-input mt-2 px-4 py-3"
           required
         />
       </div>
       <div>
-        <label htmlFor="register-password" className="block text-sm font-medium">
+        <label htmlFor="register-password" className="block text-sm font-semibold text-slate-700">
           Password
         </label>
         <input
@@ -146,15 +150,16 @@ function Register({ onRegistered }) {
           type="password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          className="mt-1 w-full rounded border px-3 py-2"
+          placeholder="Create a password"
+          className="form-input mt-2 px-4 py-3"
           required
         />
       </div>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</p>}
       <button
         type="submit"
         disabled={loading}
-        className="w-full rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-50"
+        className="primary-button w-full"
       >
         {loading ? 'Creating account...' : 'Create account'}
       </button>
@@ -171,6 +176,7 @@ function EventCard({ event, onBook }) {
   const eventId = event.id || event._id
   const alreadyStarted = new Date(event.dateTime).getTime() <= Date.now()
   const soldOut = event.availableSeats === 0
+  const limited = event.availableSeats > 0 && event.availableSeats <= 10
   const disabled = soldOut || alreadyStarted || submitting
 
   async function handleBook() {
@@ -197,66 +203,96 @@ function EventCard({ event, onBook }) {
     }
   }
 
-  return (
-    <article className="rounded-lg border bg-white p-4 shadow-sm">
-      <p className="text-sm text-slate-500">{event.eventCode}</p>
-      <h2 className="text-xl font-bold">{event.name}</h2>
-      <dl className="mt-3 space-y-1 text-sm">
-        <div>
-          <dt className="inline font-medium">Venue: </dt>
-          <dd className="inline">{event.venue}</dd>
-        </div>
-        <div>
-          <dt className="inline font-medium">Category: </dt>
-          <dd className="inline">{event.category}</dd>
-        </div>
-        <div>
-          <dt className="inline font-medium">Date and time: </dt>
-          <dd className="inline">
-            {new Date(event.dateTime).toLocaleString()}
-          </dd>
-        </div>
-        <div>
-          <dt className="inline font-medium">Ticket price: </dt>
-          <dd className="inline">${event.ticketPrice}</dd>
-        </div>
-        <div>
-          <dt className="inline font-medium">Available seats: </dt>
-          <dd className="inline">
-            {event.availableSeats}
-            <span className="sr-only">{`Available seats: ${event.availableSeats}`}</span>
-          </dd>
-        </div>
-      </dl>
+  let seatStyle = 'status-available'
+  let seatLabel = 'Available'
+  if (alreadyStarted) {
+    seatStyle = 'status-started'
+    seatLabel = 'Event Started'
+  } else if (limited) {
+    seatStyle = 'status-limited'
+    seatLabel = 'Limited'
+  } else if (soldOut) {
+    seatStyle = 'status-sold-out'
+    seatLabel = 'Sold out'
+  }
+  let bookLabel = 'Book Ticket'
+  if (submitting) {
+    bookLabel = 'Booking...'
+  } else if (soldOut) {
+    bookLabel = 'Sold out'
+  } else if (alreadyStarted) {
+    bookLabel = 'Event started'
+  }
 
-      <div className="mt-4 flex flex-wrap items-end gap-3">
-        <label className="text-sm">
-          Ticket quantity
-          <input
-            type="number"
-            min="1"
-            max={event.availableSeats}
-            value={quantity}
-            onChange={(changeEvent) => setQuantity(changeEvent.target.value)}
+  return (
+    <article className="group overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-card transition duration-200 hover:-translate-y-1 hover:border-brand-100 hover:shadow-float">
+      <div className="h-1.5 bg-gradient-to-r from-brand-600 via-indigo-500 to-violet-500" />
+      <div className="p-5 sm:p-6">
+        <div className="flex items-start justify-between gap-3">
+          <span className="rounded-full border border-brand-100 bg-brand-50 px-3 py-1 text-xs font-bold uppercase tracking-wide text-brand-700">
+            {event.category}
+          </span>
+          <span className={`rounded-full border px-3 py-1 text-xs font-bold ${seatStyle}`}>
+            {seatLabel}
+          </span>
+        </div>
+        <p className="mt-4 text-xs font-bold uppercase tracking-[0.18em] text-slate-600">{event.eventCode}</p>
+        <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">{event.name}</h2>
+
+        <dl className="mt-5 grid gap-3 text-sm text-slate-600">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500" aria-hidden="true">V</span>
+            <div><dt className="text-xs font-medium text-slate-600">Venue</dt><dd className="font-semibold text-slate-800">{event.venue}</dd></div>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500" aria-hidden="true">D</span>
+            <div><dt className="text-xs font-medium text-slate-600">Date and time</dt><dd className="font-semibold text-slate-800">{new Date(event.dateTime).toLocaleString()}</dd></div>
+          </div>
+        </dl>
+
+        <div className="mt-5 grid grid-cols-2 gap-3 rounded-xl border border-slate-100 bg-slate-50 p-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Ticket price</p>
+            <p className="mt-1 text-2xl font-bold text-slate-900">${event.ticketPrice}</p>
+          </div>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Seats</p>
+            <p className="mt-1 text-2xl font-bold text-slate-900">
+              {event.availableSeats}
+              <span className="sr-only">{`Available seats: ${event.availableSeats}`}</span>
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-end gap-3">
+          <label className="flex-1 text-sm font-semibold text-slate-700 sm:max-w-[140px]">
+            Ticket quantity
+            <input
+              type="number"
+              min="1"
+              max={event.availableSeats}
+              value={quantity}
+              onChange={(changeEvent) => setQuantity(changeEvent.target.value)}
+              disabled={disabled}
+              className="mt-2 block w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-slate-900 focus:border-brand-500"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={handleBook}
             disabled={disabled}
-            className="mt-1 block w-24 rounded border px-3 py-2"
-          />
-        </label>
-        <button
-          type="button"
-          onClick={handleBook}
-          disabled={disabled}
-          aria-label={`Book ${event.name}`}
-          className="rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-50"
-        >
-          {submitting ? 'Booking...' : 'Book'}
-        </button>
+            aria-label={`Book ${event.name}`}
+            className="primary-button flex-1 sm:flex-none"
+          >
+            {bookLabel}
+          </button>
+        </div>
+        <p className="mt-3 text-sm font-medium text-slate-500">Total price: <span className="text-slate-900">${event.ticketPrice * Number(quantity || 0)}</span></p>
+        {soldOut && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700">Sold out.</p>}
+        {alreadyStarted && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700">Event has started.</p>}
+        {message && <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700">{message}</p>}
+        {bookingError && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{bookingError}</p>}
       </div>
-      <p className="mt-2 text-sm">Total price: ${event.ticketPrice * Number(quantity || 0)}</p>
-      {soldOut && <p className="mt-2 text-sm text-red-600">Sold out.</p>}
-      {alreadyStarted && <p className="mt-2 text-sm text-red-600">Event has started.</p>}
-      {message && <p className="mt-2 text-sm text-green-600">{message}</p>}
-      {bookingError && <p className="mt-2 text-sm text-red-600">{bookingError}</p>}
     </article>
   )
 }
@@ -402,106 +438,63 @@ function Events({ token, socket }) {
 
   return (
     <section>
-      <h1 className="mb-4 text-2xl font-bold">Events</h1>
+      <div className="relative overflow-hidden rounded-3xl bg-slate-900 px-6 py-10 text-white shadow-float sm:px-10 sm:py-12">
+        <div className="absolute -right-16 -top-20 h-52 w-52 rounded-full border border-white/10 bg-white/5" />
+        <div className="relative max-w-2xl">
+          <p className="text-sm font-bold uppercase tracking-[0.24em] text-blue-200">Events worth showing up for</p>
+          <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-5xl">Discover Your Next Experience</h1>
+          <p className="mt-4 max-w-xl text-base leading-7 text-blue-100 sm:text-lg">
+            Find live events, reserve your seats, and keep every booking organized in one place.
+          </p>
+        </div>
+      </div>
 
-      <form
-        onSubmit={handleSearch}
-        className="mb-6 grid gap-3 rounded-lg border bg-white p-4 md:grid-cols-3"
-      >
-        <label className="text-sm">
-          Name
-          <input
-            name="name"
-            value={filters.name}
-            onChange={updateFilter}
-            className="mt-1 w-full rounded border px-3 py-2"
-          />
-        </label>
-        <label className="text-sm">
-          Venue
-          <input
-            name="venue"
-            value={filters.venue}
-            onChange={updateFilter}
-            className="mt-1 w-full rounded border px-3 py-2"
-          />
-        </label>
-        <label className="text-sm">
-          Category
-          <input
-            name="category"
-            value={filters.category}
-            onChange={updateFilter}
-            className="mt-1 w-full rounded border px-3 py-2"
-          />
-        </label>
-        <label className="text-sm">
-          Start date
-          <input
-            name="startDate"
-            type="date"
-            value={filters.startDate}
-            onChange={updateFilter}
-            className="mt-1 w-full rounded border px-3 py-2"
-          />
-        </label>
-        <label className="text-sm">
-          End date
-          <input
-            name="endDate"
-            type="date"
-            value={filters.endDate}
-            onChange={updateFilter}
-            className="mt-1 w-full rounded border px-3 py-2"
-          />
-        </label>
-        <label className="text-sm">
-          Minimum price
-          <input
-            name="minPrice"
-            type="number"
-            min="0"
-            value={filters.minPrice}
-            onChange={updateFilter}
-            className="mt-1 w-full rounded border px-3 py-2"
-          />
-        </label>
-        <label className="text-sm">
-          Maximum price
-          <input
-            name="maxPrice"
-            type="number"
-            min="0"
-            value={filters.maxPrice}
-            onChange={updateFilter}
-            className="mt-1 w-full rounded border px-3 py-2"
-          />
-        </label>
-        <div className="flex items-end gap-2 md:col-span-2">
-          <button
-            type="submit"
-            className="rounded bg-blue-600 px-4 py-2 text-white"
-          >
-            Search
-          </button>
-          <button
-            type="button"
-            onClick={resetFilters}
-            className="rounded border px-4 py-2"
-          >
-            Reset
-          </button>
+      <form onSubmit={handleSearch} className="mb-8 mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6">
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-600">Explore</p>
+            <h2 className="mt-1 text-xl font-bold text-slate-900">Search events</h2>
+          </div>
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          <label className="text-sm font-semibold text-slate-700">Name
+            <input name="name" value={filters.name} onChange={updateFilter} placeholder="Concert, workshop..." className="form-input mt-2" />
+          </label>
+          <label className="text-sm font-semibold text-slate-700">Venue
+            <input name="venue" value={filters.venue} onChange={updateFilter} placeholder="Venue name" className="form-input mt-2" />
+          </label>
+          <label className="text-sm font-semibold text-slate-700">Category
+            <input name="category" value={filters.category} onChange={updateFilter} placeholder="Music, Sports..." className="form-input mt-2" />
+          </label>
+          <label className="text-sm font-semibold text-slate-700">Start date
+            <input name="startDate" type="date" value={filters.startDate} onChange={updateFilter} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 focus:border-brand-500 focus:bg-white" />
+          </label>
+          <label className="text-sm font-semibold text-slate-700">End date
+            <input name="endDate" type="date" value={filters.endDate} onChange={updateFilter} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 focus:border-brand-500 focus:bg-white" />
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="text-sm font-semibold text-slate-700">Minimum price
+              <input name="minPrice" type="number" min="0" value={filters.minPrice} onChange={updateFilter} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 focus:border-brand-500 focus:bg-white" />
+            </label>
+            <label className="text-sm font-semibold text-slate-700">Maximum price
+              <input name="maxPrice" type="number" min="0" value={filters.maxPrice} onChange={updateFilter} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 focus:border-brand-500 focus:bg-white" />
+            </label>
+          </div>
+        </div>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <button type="submit" className="primary-button px-5 py-2.5">Search</button>
+          <button type="button" onClick={resetFilters} className="secondary-button px-5 py-2.5">Reset</button>
         </div>
       </form>
 
-      {loading && <p className="text-slate-600">Loading events...</p>}
-      {error && <p className="text-red-600">{error}</p>}
+      {loading && <p className="rounded-xl border border-slate-200 bg-white px-5 py-4 text-slate-600 shadow-card">Loading events...</p>}
+      {error && <p className="rounded-xl border border-red-100 bg-red-50 px-5 py-4 font-medium text-red-700">{error}</p>}
       {!loading && !error && events.length === 0 && (
         <p className="text-slate-600">No events found.</p>
       )}
 
       {!loading && !error && (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {events.map((event) => (
             <EventCard
               key={event.id || event._id}
@@ -588,17 +581,23 @@ function MyBookings({ token }) {
 
   return (
     <section>
-      <h1 className="mb-4 text-2xl font-bold">My Bookings</h1>
+      <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-600">Your tickets</p>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-900">My Bookings</h1>
+        </div>
+        {!loading && <p className="text-sm font-medium text-slate-500">{bookings.length} booking{bookings.length === 1 ? '' : 's'}</p>}
+      </div>
 
-      {loading && <p className="text-slate-600">Loading bookings...</p>}
-      {error && <p className="text-red-600">{error}</p>}
-      {message && <p className="mb-4 text-green-700">{message}</p>}
+      {loading && <p className="rounded-xl border border-slate-200 bg-white px-5 py-4 text-slate-600 shadow-card">Loading bookings...</p>}
+      {error && <p className="rounded-xl border border-red-100 bg-red-50 px-5 py-4 font-medium text-red-700">{error}</p>}
+      {message && <p className="mb-4 rounded-xl border border-emerald-100 bg-emerald-50 px-5 py-4 font-medium text-emerald-700">{message}</p>}
       {!loading && !error && bookings.length === 0 && (
         <p className="text-slate-600">No bookings found.</p>
       )}
 
       {!loading && (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-5 md:grid-cols-2">
           {bookings.map((booking) => {
             const bookingId = booking.id || booking._id
             const event = booking.event
@@ -611,59 +610,42 @@ function MyBookings({ token }) {
             return (
               <article
                 key={bookingId}
-                className="rounded-lg border bg-white p-4 shadow-sm"
+                className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-card transition duration-200 hover:-translate-y-1 hover:shadow-float"
               >
-                <h2 className="text-xl font-bold">
-                  {event ? event.name : 'Event unavailable'}
-                </h2>
-                <dl className="mt-3 space-y-1 text-sm">
+                <div className="flex items-start justify-between gap-4 border-b border-slate-100 p-5 sm:p-6">
                   <div>
-                    <dt className="inline font-medium">Venue: </dt>
-                    <dd className="inline">
-                      {event && event.venue ? event.venue : 'Unavailable'}
-                    </dd>
+                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-600">Event booking</p>
+                    <h2 className="mt-1 text-xl font-bold text-slate-900">{event ? event.name : 'Event unavailable'}</h2>
                   </div>
-                  <div>
-                    <dt className="inline font-medium">Date and time: </dt>
-                    <dd className="inline">
-                      {event && event.dateTime
-                        ? new Date(event.dateTime).toLocaleString()
-                        : 'Unavailable'}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="inline font-medium">Ticket quantity: </dt>
-                    <dd className="inline">{booking.ticketQuantity}</dd>
-                  </div>
-                  <div>
-                    <dt className="inline font-medium">Total price: </dt>
-                    <dd className="inline">${booking.totalPrice}</dd>
-                  </div>
-                  <div>
-                    <dt className="inline font-medium">Booking date: </dt>
-                    <dd className="inline">
-                      {booking.createdAt
-                        ? new Date(booking.createdAt).toLocaleString()
-                        : 'Unavailable'}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="inline font-medium">Status: </dt>
-                    <dd className="inline">{booking.status}</dd>
-                  </div>
-                </dl>
+                  <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold capitalize ${
+                    booking.status === 'confirmed'
+                      ? 'border border-emerald-100 bg-emerald-50 text-emerald-700'
+                      : 'border border-slate-200 bg-slate-100 text-slate-600'
+                  }`}>
+                    {booking.status}
+                  </span>
+                </div>
+                <div className="p-5 sm:p-6">
+                  <dl className="grid gap-3 text-sm">
+                    <div className="flex justify-between gap-4"><dt className="font-medium text-slate-500">Venue</dt><dd className="text-right font-semibold text-slate-800">{event && event.venue ? event.venue : 'Unavailable'}</dd></div>
+                    <div className="flex justify-between gap-4"><dt className="font-medium text-slate-500">Date and time</dt><dd className="text-right font-semibold text-slate-800">{event && event.dateTime ? new Date(event.dateTime).toLocaleString() : 'Unavailable'}</dd></div>
+                    <div className="flex justify-between gap-4"><dt className="font-medium text-slate-500">Ticket quantity</dt><dd className="font-bold text-slate-900">{booking.ticketQuantity}</dd></div>
+                    <div className="flex justify-between gap-4 rounded-xl bg-slate-50 px-4 py-3"><dt className="font-medium text-slate-500">Total price</dt><dd className="text-lg font-bold text-slate-900">${booking.totalPrice}</dd></div>
+                    <div className="flex justify-between gap-4"><dt className="font-medium text-slate-500">Booking date</dt><dd className="text-right font-semibold text-slate-800">{booking.createdAt ? new Date(booking.createdAt).toLocaleString() : 'Unavailable'}</dd></div>
+                  </dl>
 
-                {canCancel && (
-                  <button
-                    type="button"
-                    onClick={() => cancelBooking(booking)}
-                    disabled={cancellingId === bookingId}
-                    aria-label={`Cancel ${event.name}`}
-                    className="mt-4 rounded bg-red-600 px-4 py-2 text-white disabled:opacity-50"
-                  >
-                    {cancellingId === bookingId ? 'Cancelling...' : 'Cancel'}
-                  </button>
-                )}
+                  {canCancel && (
+                    <button
+                      type="button"
+                      onClick={() => cancelBooking(booking)}
+                      disabled={cancellingId === bookingId}
+                      aria-label={`Cancel ${event.name}`}
+                      className="danger-button mt-5 w-full"
+                    >
+                      {cancellingId === bookingId ? 'Cancelling...' : 'Cancel booking'}
+                    </button>
+                  )}
+                </div>
               </article>
             )
           })}
@@ -897,50 +879,58 @@ function Admin({ token, socket }) {
 
   return (
     <section>
-      <h1 className="mb-4 text-2xl font-bold">Admin Event Management</h1>
+      <div className="mb-6">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-600">Administration</p>
+        <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-900">Admin Event Management</h1>
+        <p className="mt-2 text-sm text-slate-500">Create events, manage availability, and keep the schedule up to date.</p>
+      </div>
 
-      {loading && <p className="text-slate-600">Loading events...</p>}
-      {error && <p className="text-red-600">{error}</p>}
-      {message && <p className="mb-4 text-green-700">{message}</p>}
+      {loading && <p className="rounded-xl border border-slate-200 bg-white px-5 py-4 text-slate-600 shadow-card">Loading events...</p>}
+      {error && <p className="mb-5 rounded-xl border border-red-100 bg-red-50 px-5 py-4 font-medium text-red-700">{error}</p>}
+      {message && <p className="mb-5 rounded-xl border border-emerald-100 bg-emerald-50 px-5 py-4 font-medium text-emerald-700">{message}</p>}
 
       <form
         onSubmit={saveEvent}
-        className="mb-6 grid gap-3 rounded-lg border bg-white p-4 md:grid-cols-2"
+        className="mb-8 grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-card md:grid-cols-2 sm:p-6"
       >
-        <label className="text-sm">
+        <div className="md:col-span-2">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-600">{editingId ? 'Edit mode' : 'New event'}</p>
+          <h2 className="mt-1 text-xl font-bold text-slate-900">{editingId ? 'Update event details' : 'Create an event'}</h2>
+        </div>
+        <label className="text-sm font-semibold text-slate-700">
           Event code
-          <input name="eventCode" value={form.eventCode} onChange={updateForm} className="mt-1 w-full rounded border px-3 py-2" required />
+          <input name="eventCode" value={form.eventCode} onChange={updateForm} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 focus:border-brand-500 focus:bg-white" required />
         </label>
-        <label className="text-sm">
+        <label className="text-sm font-semibold text-slate-700">
           Name
-          <input name="name" value={form.name} onChange={updateForm} className="mt-1 w-full rounded border px-3 py-2" required />
+          <input name="name" value={form.name} onChange={updateForm} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 focus:border-brand-500 focus:bg-white" required />
         </label>
-        <label className="text-sm">
+        <label className="text-sm font-semibold text-slate-700">
           Venue
-          <input name="venue" value={form.venue} onChange={updateForm} className="mt-1 w-full rounded border px-3 py-2" required />
+          <input name="venue" value={form.venue} onChange={updateForm} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 focus:border-brand-500 focus:bg-white" required />
         </label>
-        <label className="text-sm">
+        <label className="text-sm font-semibold text-slate-700">
           Category
-          <input name="category" value={form.category} onChange={updateForm} className="mt-1 w-full rounded border px-3 py-2" required />
+          <input name="category" value={form.category} onChange={updateForm} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 focus:border-brand-500 focus:bg-white" required />
         </label>
-        <label className="text-sm">
+        <label className="text-sm font-semibold text-slate-700">
           Date and time
-          <input name="dateTime" type="datetime-local" value={form.dateTime} onChange={updateForm} className="mt-1 w-full rounded border px-3 py-2" required />
+          <input name="dateTime" type="datetime-local" value={form.dateTime} onChange={updateForm} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 focus:border-brand-500 focus:bg-white" required />
         </label>
-        <label className="text-sm">
+        <label className="text-sm font-semibold text-slate-700">
           Ticket price
-          <input name="ticketPrice" type="number" min="0" value={form.ticketPrice} onChange={updateForm} className="mt-1 w-full rounded border px-3 py-2" required />
+          <input name="ticketPrice" type="number" min="0" value={form.ticketPrice} onChange={updateForm} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 focus:border-brand-500 focus:bg-white" required />
         </label>
-        <label className="text-sm">
+        <label className="text-sm font-semibold text-slate-700">
           Available seats
-          <input name="availableSeats" type="number" min="0" value={form.availableSeats} onChange={updateForm} className="mt-1 w-full rounded border px-3 py-2" required disabled={Boolean(editingId)} />
+          <input name="availableSeats" type="number" min="0" value={form.availableSeats} onChange={updateForm} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 disabled:cursor-not-allowed disabled:bg-slate-100" required disabled={Boolean(editingId)} />
         </label>
-        <div className="flex items-end gap-2">
-          <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-white">
+        <div className="flex flex-wrap items-end gap-3">
+          <button type="submit" className="primary-button">
             {editingId ? 'Save changes' : 'Create event'}
           </button>
           {editingId && (
-            <button type="button" onClick={resetForm} className="rounded border px-4 py-2">
+            <button type="button" onClick={resetForm} className="secondary-button">
               Cancel edit
             </button>
           )}
@@ -955,16 +945,24 @@ function Admin({ token, socket }) {
         {events.map((event) => {
           const eventId = event.id || event._id
           return (
-            <article key={eventId} className="rounded-lg border bg-white p-4 shadow-sm">
-              <p className="text-sm text-slate-500">{event.eventCode}</p>
-              <h2 className="text-xl font-bold">{event.name}</h2>
-              <p className="text-sm">Available seats: {event.availableSeats}</p>
+            <article key={eventId} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card transition duration-200 hover:-translate-y-1 hover:shadow-float">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-600">{event.eventCode}</p>
+                  <h2 className="mt-1 text-xl font-bold text-slate-900">{event.name}</h2>
+                </div>
+                <span className="rounded-full border border-brand-100 bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">{event.category}</span>
+              </div>
+              <div className="mt-4 flex items-end justify-between rounded-xl bg-slate-50 px-4 py-3">
+                <p className="text-sm font-medium text-slate-500">Available seats</p>
+                <p className="text-xl font-bold text-slate-900">{event.availableSeats}</p>
+              </div>
               <div className="mt-4 flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => startEditing(event)}
                   aria-label={`Edit ${event.name}`}
-                  className="rounded border px-3 py-2"
+                  className="secondary-button px-4 py-2.5"
                 >
                   Edit
                 </button>
@@ -972,13 +970,13 @@ function Admin({ token, socket }) {
                   type="button"
                   onClick={() => deleteEvent(event)}
                   aria-label={`Delete ${event.name}`}
-                  className="rounded border border-red-600 px-3 py-2 text-red-600"
+                  className="danger-button px-4 py-2.5"
                 >
                   Delete
                 </button>
               </div>
-              <div className="mt-3 flex items-end gap-2">
-                <label className="text-sm">
+              <div className="mt-4 flex items-end gap-2 border-t border-slate-100 pt-4">
+                <label className="flex-1 text-sm font-semibold text-slate-700">
                   Seats to add
                   <input
                     type="number"
@@ -989,13 +987,13 @@ function Admin({ token, socket }) {
                       [eventId]: changeEvent.target.value,
                     })}
                     aria-label={`Seats to add for ${event.name}`}
-                    className="mt-1 block w-24 rounded border px-3 py-2"
+                    className="mt-2 block w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 focus:border-brand-500 focus:bg-white"
                   />
                 </label>
                 <button
                   type="button"
                   onClick={() => addSeats(event)}
-                  className="rounded bg-blue-600 px-3 py-2 text-white"
+                  className="primary-button px-4 py-2.5"
                 >
                   Add Seats
                 </button>
@@ -1079,69 +1077,129 @@ function App() {
 
   if (!token || !user) {
     return (
-      <main className="min-h-screen bg-slate-100 px-4 py-12">
-        <div className="mx-auto max-w-md rounded-lg bg-white p-6 shadow">
-          <h1 className="mb-6 text-center text-2xl font-bold">
-            Event Ticket Booking System
-          </h1>
-          {message && (
-            <p className="mb-4 rounded bg-green-100 px-3 py-2 text-sm text-green-700">
-              {message}
-            </p>
-          )}
-          <div className="mb-6 flex gap-2">
-            <button
-              type="button"
-              onClick={() => setAuthMode('login')}
-              className="flex-1 rounded border px-3 py-2"
-            >
-              Login
-            </button>
-            <button
-              type="button"
-              onClick={() => setAuthMode('register')}
-              className="flex-1 rounded border px-3 py-2"
-            >
-              Register
-            </button>
-          </div>
-          {authMode === 'login' ? (
-            <Login onLogin={handleLogin} />
-          ) : (
-            <Register onRegistered={handleRegistered} />
-          )}
+      <main className="flex min-h-screen items-center justify-center px-4 py-10 sm:px-6">
+        <div className="grid w-full max-w-5xl overflow-hidden rounded-3xl border border-white bg-white shadow-float lg:grid-cols-[0.95fr_1.05fr]">
+          <section className="relative hidden overflow-hidden bg-brand-950 p-10 text-white lg:flex lg:flex-col lg:justify-between">
+            <div className="absolute -right-24 -top-24 h-64 w-64 rounded-full border border-blue-300/30 bg-white/5" />
+            <div>
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-lg font-black text-brand-700">ET</div>
+              <p className="mt-8 text-xs font-bold uppercase tracking-[0.24em] text-blue-300">Event Ticket Booking</p>
+              <h1 className="mt-4 text-4xl font-bold leading-tight">Be where the memorable moments happen.</h1>
+              <p className="mt-5 max-w-sm leading-7 text-blue-100">Discover upcoming events and manage every ticket with a simple, secure booking experience.</p>
+            </div>
+            <p className="text-sm text-blue-200">Live availability • Secure booking • Easy cancellations</p>
+          </section>
+          <section className="p-6 sm:p-10">
+            <div className="mb-8">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-600">Event Ticket Booking</p>
+              <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">
+                {authMode === 'login' ? 'Welcome back' : 'Create your account'}
+              </h2>
+              <p className="mt-2 text-sm text-slate-500">
+                {authMode === 'login'
+                  ? 'Sign in to discover events and manage your bookings.'
+                  : 'Join to start discovering events and reserving tickets.'}
+              </p>
+            </div>
+            {message && (
+              <p className="mb-5 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
+                {message}
+              </p>
+            )}
+            <div className="mb-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1">
+              <button
+                type="button"
+                onClick={() => setAuthMode('login')}
+                className={`rounded-lg px-3 py-2.5 text-sm font-bold ${authMode === 'login' ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+              >
+                Login
+              </button>
+              <button
+                type="button"
+                onClick={() => setAuthMode('register')}
+                className={`rounded-lg px-3 py-2.5 text-sm font-bold ${authMode === 'register' ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+              >
+                Register
+              </button>
+            </div>
+            {authMode === 'login' ? (
+              <Login onLogin={handleLogin} />
+            ) : (
+              <Register onRegistered={handleRegistered} />
+            )}
+          </section>
         </div>
       </main>
     )
   }
 
   return (
-    <div className="min-h-screen bg-slate-100">
-      <nav className="flex flex-wrap items-center gap-4 bg-slate-900 px-4 py-3 text-white">
-        <button type="button" onClick={() => setPage('events')}>
-          Events
-        </button>
-        <button type="button" onClick={() => setPage('bookings')}>
-          My Bookings
-        </button>
-        {user.role === 'admin' && (
-          <button type="button" onClick={() => setPage('admin')}>
-            Admin
+    <div className="flex min-h-screen flex-col">
+      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur">
+        <nav className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 py-3 sm:px-6 lg:px-8">
+          <button type="button" onClick={() => setPage('events')} className="mr-auto flex items-center gap-3" aria-label="Event Ticket Booking home">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-indigo-800 bg-indigo-700 text-sm font-black text-white shadow-md shadow-indigo-900/20">ET</span>
+            <span className="hidden text-left sm:block">
+              <span className="block text-sm font-extrabold text-slate-900">Event Ticket</span>
+              <span className="block text-xs font-medium text-slate-500">Booking System</span>
+            </span>
           </button>
-        )}
-        <button type="button" onClick={handleLogout} className="ml-auto">
-          Logout
-        </button>
-      </nav>
+          <div className="order-3 flex w-full gap-1 border-t border-slate-100 pt-2 sm:order-none sm:w-auto sm:border-0 sm:pt-0">
+            <button type="button" onClick={() => setPage('events')} className={`flex-1 rounded-lg px-3 py-2 text-sm font-bold sm:flex-none ${page === 'events' ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}>
+              Events
+            </button>
+            <button type="button" onClick={() => setPage('bookings')} className={`flex-1 rounded-lg px-3 py-2 text-sm font-bold sm:flex-none ${page === 'bookings' ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}>
+              My Bookings
+            </button>
+            {user.role === 'admin' && (
+              <button type="button" onClick={() => setPage('admin')} className={`flex-1 rounded-lg px-3 py-2 text-sm font-bold sm:flex-none ${page === 'admin' ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}>
+                Admin
+              </button>
+            )}
+          </div>
+          <div className="ml-1 flex items-center gap-2 sm:ml-4">
+            <div className="hidden rounded-full bg-slate-100 px-3 py-2 text-right md:block">
+              <p className="text-xs font-bold text-slate-800">Welcome, {user.name}</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-600">{user.role}</p>
+            </div>
+            <button type="button" onClick={handleLogout} className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 hover:border-slate-300 hover:bg-slate-50">
+              Logout
+            </button>
+          </div>
+        </nav>
+      </header>
 
-      <main className="mx-auto max-w-4xl p-6">
-        <p className="mb-4 font-medium">Welcome, {user.name}</p>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         {page === 'events' && <Events token={token} socket={socket} />}
         {page === 'bookings' && <MyBookings token={token} />}
         {page === 'admin' && user.role === 'admin' && (
           <Admin token={token} socket={socket} />
         )}
       </main>
+
+      <footer className="mt-auto border-t border-slate-200 bg-brand-950 text-slate-300">
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-8 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1fr_auto_auto] lg:px-8">
+          <div>
+            <p className="font-bold text-white">Event Ticket Booking</p>
+            <p className="mt-2 max-w-md text-sm leading-6 text-slate-300">A streamlined platform for discovering events, reserving tickets, and managing your bookings.</p>
+          </div>
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-300">Navigation</p>
+            <div className="mt-3 flex flex-col gap-2 text-sm">
+              <button type="button" onClick={() => setPage('events')} className="text-left hover:text-white">Events</button>
+              <button type="button" onClick={() => setPage('bookings')} className="text-left hover:text-white">My bookings</button>
+            </div>
+          </div>
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-300">Account</p>
+            <div className="mt-3 flex flex-col gap-2 text-sm">
+              {user.role === 'admin' && <button type="button" onClick={() => setPage('admin')} className="text-left hover:text-white">Admin dashboard</button>}
+              <button type="button" onClick={handleLogout} className="text-left hover:text-white">Sign out</button>
+            </div>
+          </div>
+        </div>
+        <div className="border-t border-white/10 px-4 py-4 text-center text-xs text-slate-300 sm:px-6">© {new Date().getFullYear()} Event Ticket Booking System. All rights reserved.</div>
+      </footer>
     </div>
   )
 }
